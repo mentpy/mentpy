@@ -8,6 +8,8 @@
 # For the full list of built-in configuration values, see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
+from pathlib import Path
+
 import mentpy
 
 # -- Project information -----------------------------------------------------
@@ -209,7 +211,11 @@ autodoc_typehints_description_target = "documented"
 autodoc_typehints_format = "short"
 myst_enable_extensions = ["dollarmath"]
 
+# Tutorials read scripts and data from the checkout, even with a wheel install.
+examples = Path(__file__).resolve().parents[1] / "examples"
 ipython_execlines = [
+    "from pathlib import Path",
+    f"example_dir = Path({str(examples)!r})",
     "import jax",
     "jax.config.update('jax_enable_x64', True)",
     "import math",
