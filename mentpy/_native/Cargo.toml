@@ -7,7 +7,7 @@ repository = "https://github.com/mentpy/mentpy"
 
 [lib]
 name = "_rust"
-path = "mentpy/_native/lib.rs"
+path = "lib.rs"
 crate-type = ["cdylib"]
 
 [dependencies]

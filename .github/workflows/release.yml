@@ -3,12 +3,13 @@ name: Python Package Release
 on:
   pull_request:
     paths:
-      - 'Cargo.toml'
-      - 'Cargo.lock'
+      - 'LICENSE'
+      - 'licenses/**'
+      - 'MANIFEST.in'
       - 'pyproject.toml'
       - 'setup.cfg'
       - 'mentpy/_native/**'
-      - 'tests/wheel_smoke.py'
+      - 'tests/packaging/wheel_smoke.py'
       - '.github/workflows/release.yml'
   workflow_dispatch:
     inputs:
@@ -87,7 +88,7 @@ jobs:
         CIBW_BEFORE_ALL_LINUX: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
         CIBW_ENVIRONMENT_LINUX: 'PATH="$HOME/.cargo/bin:$PATH"'
         CIBW_ENVIRONMENT_MACOS: 'MACOSX_DEPLOYMENT_TARGET=${{ matrix.deployment_target }}'
-        CIBW_TEST_COMMAND: python {project}/tests/wheel_smoke.py
+        CIBW_TEST_COMMAND: python {project}/tests/packaging/wheel_smoke.py
     - name: Validate distribution metadata
       run: python -m twine check --strict dist/*
     - uses: actions/upload-artifact@v6

@@ -3,7 +3,7 @@
 # See <http://www.apache.org/licenses/LICENSE-2.0> for details.
 """Compare complete Rust flow solves with the Python reference implementations.
 
-Run ``python -m benchmarks.flow`` from an editable MentPy install. Includes
+Run ``python -m tests.benchmarks.flow`` from an editable MentPy install. Includes
 graph-to-array conversion and Python result construction, but excludes graph
 generation. No hardware-independent speedup is assumed.
 """

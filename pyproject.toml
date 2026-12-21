@@ -13,7 +13,7 @@ description = "A Python library for simulating MBQC circuits"
 readme = "README.md"
 authors = [{name = "Luis Mantilla", email = "contact@mentpy.com"}]
 license = "Apache-2.0"
-license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES", "LICENSE-RUST.html"]
+license-files = ["LICENSE", "licenses/*"]
 classifiers = [
     "Programming Language :: Python :: 3",
 ]
@@ -89,18 +89,22 @@ dev = [
     "sphinx_immaterial>=0.11.10"
 ]
 
+[tool.setuptools]
+include-package-data = false
+
 [tool.setuptools.packages.find]
 include = ["mentpy*"]
-
-[tool.setuptools.exclude-package-data]
-"*" = ["*.so", "*.pyd", "*.rs"]
+namespaces = false
 
 [[tool.setuptools-rust.ext-modules]]
 target = "mentpy._rust"
-path = "Cargo.toml"
+path = "mentpy/_native/Cargo.toml"
 binding = "PyO3"
 optional = false
 debug = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.coverage.run]
 source = ["mentpy"]

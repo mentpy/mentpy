@@ -2,7 +2,7 @@
 # Licensed under the Apache License, Version 2.0.
 """Compare exact native Pauli and tensor gradients; time wide stabilizers.
 
-Run ``python -m benchmarks.pauli`` from a release build. Small-case values and
+Run ``python -m tests.benchmarks.pauli`` from a release build. Small-case values and
 gradients are checked against the tensor backend before timing. Wide graph
 states use an analytically known stabilizer and never allocate output states.
 """

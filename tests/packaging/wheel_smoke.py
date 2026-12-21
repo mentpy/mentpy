@@ -10,6 +10,10 @@ import mentpy as mp
 from mentpy import _rust
 
 installed = distribution("mentpy")
+for path in installed.files:
+    assert path.parts[:2] != ("mentpy", "_native"), f"Bundled Rust sources: {path}"
+    assert path.parts[0] != "tests", f"Bundled test file: {path}"
+
 for name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES", "LICENSE-RUST.html"):
     files = [
         path

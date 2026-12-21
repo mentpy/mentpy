@@ -1,7 +1,7 @@
 # Copyright 2026 Luis Mantilla
 # Licensed under the Apache License, Version 2.0.
 # See <http://www.apache.org/licenses/LICENSE-2.0> for details.
-"""Run ``python -m benchmarks.algebra`` to compare complete native calls.
+"""Run ``python -m tests.benchmarks.algebra`` to compare complete native calls.
 
 The closure reference retains the previous pair queue using the current, faster
 PauliOp front end. Input creation is excluded; result construction is included.

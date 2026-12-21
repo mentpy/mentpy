@@ -4,7 +4,7 @@
 # See <http://www.apache.org/licenses/LICENSE-2.0> for details.
 """Benchmark complete native gradient calls, including the Python interface.
 
-Run ``python -m benchmarks.native --jax`` from a release build. Use
+Run ``python -m tests.benchmarks.native --jax`` from a release build. Use
 ``--device cuda:0`` with a CUDA build. This benchmark checks results before
 reporting timings and separates JIT compilation from warmed execution.
 """
