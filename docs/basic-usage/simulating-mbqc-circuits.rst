@@ -198,95 +198,35 @@ expectations and derivatives before reporting timings.
 Clifford+T rotations on a long wire
 -----------------------------------
 
-The ``jax-tn`` backend is especially useful for one-dimensional clusters. A
-long 1D cluster can represent a compiled single-qubit rotation using only
-discrete XY-plane measurement bases. In the standard one-way convention, an
-XY measurement at angle ``alpha`` implements a ``J(alpha)`` step, so Clifford+T
-circuits can be lowered to a chain whose fixed measurement angles are only
-``0``, ``pi/2``, and ``pi/4``.
-
-The optional ``pygridsynth`` package can synthesize a near-``T`` Z-rotation into
-Clifford+T gates. The fallback string below is the sequence returned for this
-example with tolerance ``1e-4``. Install it with ``pip install "mentpy[synthesis]"``
-when you want to compile new angles. The compiler is asked for ``-target_theta``
-because the positive measurement pairs below implement the adjoint ``S`` and
-``T`` phases in this forced-outcome convention.
+We want to rotate a qubit by :math:`\pi/7` about the Z axis using only
+Clifford and T gates. Install PyGridSynth with ``uv pip install "mentpy[synthesis]"``.
 
 .. ipython:: python
 
-    target_theta = np.pi / 4 + 1e-3
-    epsilon = "1e-4"
-    fallback_gates = (
-        "HTHTSHTSHTHTSHTHTHTSHTSHTSHTSHTHTHTSHTSHTHTSHTHTHTHTHTHTHT"
-        "SHTHTHTSHTHTSHTHTSHTSHTSHTHTSHTSHTSHTSHTHTHTSHTSHTHTSHWWWWW"
-    )
+    import mentpy as mp
+    import numpy as np
+    from mpmath import mpf, pi
+    from pygridsynth import gridsynth_gates
 
-    try:
-        import mpmath
-        from pygridsynth.gridsynth import gridsynth_gates
-        gates = gridsynth_gates(
-            theta=-(mpmath.mp.pi / 4 + mpmath.mpf("0.001")),
-            epsilon=mpmath.mpf(epsilon),
-        )
-    except ImportError:
-        gates = fallback_gates
-
-    def clifford_t_to_1d_angles(gates):
-        angles = []
-        for gate in gates:
-            if gate == "H":
-                angles.append(0.0)
-            elif gate == "S":
-                angles.extend([np.pi / 2, 0.0])
-            elif gate == "T":
-                angles.extend([np.pi / 4, 0.0])
-            elif gate == "X":
-                angles.extend([0.0, np.pi / 2, 0.0, np.pi / 2, 0.0, 0.0])
-            elif gate == "W":
-                pass
-            else:
-                raise ValueError(f"Unsupported gate {gate!r}")
-        return np.array(angles)
-
-    angles = clifford_t_to_1d_angles(gates)
-    wire = mp.templates.linear_cluster(len(angles) + 1)
-    for node, angle in zip(wire.outputc, angles):
-        wire[node] = mp.Ment(angle, "XY")
-
-    print(f"Clifford+T gates: {len(gates)}")
+    theta = pi / 7
+    gates = gridsynth_gates(theta, epsilon=mpf("1e-4"))
+    wire = mp.from_gridsynth(gates)
     print(f"T gates: {gates.count('T')}")
-    print(f"1D cluster nodes: {wire.graph.number_of_nodes()}")
-    print(sorted({round(float(angle / np.pi), 2) for angle in angles}))
+    print(f"Cluster nodes: {len(wire)}")
 
-The circuit above has no trainable angles. It is a fixed, long measurement
-pattern whose bases are only ``X``, ``Y``, and ``(X+Y)/sqrt(2)``. We can verify
-the effective one-qubit unitary by simulating the two computational-basis inputs
-with the tensor-network backend:
+Each gate becomes a short sequence of measurements on a linear cluster.
+The compiler fixes the measurement angles, so we pass an empty list to the
+simulator. For the default input :math:`|+\rangle`, the rotation gives
+:math:`\langle X \rangle = \cos(\theta)` and
+:math:`\langle Y \rangle = \sin(\theta)`.
 
 .. ipython:: python
 
-    def simulated_unitary(circuit):
-        columns = []
-        for state in [np.array([1.0, 0.0]), np.array([0.0, 1.0])]:
-            output = mp.PatternSimulator(
-                circuit,
-                input_state=state,
-                backend="jax-tn",
-            ).run([], output_form="sv")
-            columns.append(np.asarray(output))
-        return np.column_stack(columns)
-
-    def rz(theta):
-        return np.diag([np.exp(-0.5j * theta), np.exp(0.5j * theta)])
-
-    def operator_error_up_to_phase(actual, target):
-        phase = np.vdot(actual, target)
-        phase = phase / abs(phase)
-        return np.linalg.norm(phase * actual - target, ord=2)
-
-    unitary = simulated_unitary(wire)
-    error = operator_error_up_to_phase(unitary, rz(target_theta))
-    print(error)
+    simulator = mp.PatternSimulator(wire)
+    x = simulator.expectation([], "X")
+    y = simulator.expectation([], "Y")
+    print(f"Target angle: {float(theta):.6f}")
+    print(f"Simulated angle: {np.arctan2(y, x):.6f}")
 
 Scaling a one-dimensional tensor-network contraction
 ----------------------------------------------------
@@ -297,8 +237,7 @@ output state is still a single-qubit object even if the measured wire is long.
 That is the kind of low-treewidth pattern where ``jax-tn`` can go far beyond a
 dense statevector simulator.
 
-This executed example keeps the docs build small while still using the same
-code path as the long compiled rotation above:
+We can see this by simulating a wire of 101 qubits with JAX.
 
 .. ipython:: python
 
@@ -373,13 +312,14 @@ and empirical frequencies. Output columns follow ``quantum_output_nodes``.
 Measurement branches
 --------------------
 
-Both backends default to ``force0=True``, which selects outcome zero at every
-intermediate measurement. A zero-probability branch raises an error. JAX raises
+The Rust, NumPy, and JAX simulators default to ``force0=True``, which selects
+outcome zero at every intermediate measurement. A zero-probability branch raises an error. JAX raises
 a runtime error when compiled execution reaches an impossible branch. MentPy
 uses the precision configured by the application. Set ``JAX_ENABLE_X64=1`` before
 starting Python when the calculation needs double precision.
 
-Use ``backend="numpy", force0=False`` to sample intermediate outcomes. The
+Use ``force0=False`` on the Rust or NumPy CPU backend to sample intermediate
+outcomes. The
 simulator applies the pattern's available flow corrections and evaluates
 controlled measurements against the recorded outcomes. Each ``run()``
 returns a single trajectory and exposes its outcomes in ``sim.outcomes``.

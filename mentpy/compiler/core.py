@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict
 
-__all__ = ["CompileResult", "compile", "from_qasm"]
+__all__ = ["CompileResult", "compile", "from_gridsynth", "from_qasm"]
 
 
 @dataclass(frozen=True)
@@ -118,6 +118,38 @@ def from_qasm(source, *, optimize=False):
     if isinstance(source, zx.Circuit):
         return _circuit_to_mbqc(source)
     circuit, _ = _parse_qasm(zx, source)
+    return _circuit_to_mbqc(circuit)
+
+
+def from_gridsynth(gates):
+    """Convert a PyGridSynth gate string into a fixed-angle MBQC wire.
+
+    Parameters
+    ----------
+    gates : str
+        Output of ``pygridsynth.gridsynth_gates``. Gates are written in
+        matrix-product order. The rightmost gate acts first.
+
+    Returns
+    -------
+    MBQCircuit
+        A one-input, one-output pattern that implements the rotation up to
+        global phase. An empty string gives the identity wire.
+
+    Group
+    -----
+    compiler
+    """
+    if not isinstance(gates, str):
+        raise TypeError("Expected a PyGridSynth gate string.")
+    circuit = _require_pyzx().Circuit(1)
+    names = {"H": "HAD", "T": "T", "S": "S", "X": "NOT"}
+    for gate in reversed(gates):
+        if gate == "W":  # Global phase
+            continue
+        if gate not in names:
+            raise ValueError(f"Unsupported PyGridSynth gate: {gate!r}.")
+        circuit.add_gate(names[gate], 0)
     return _circuit_to_mbqc(circuit)
 
 

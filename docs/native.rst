@@ -74,11 +74,32 @@ A CUDA 13-compatible NVIDIA driver is required, but a toolkit is not needed.
 Small sparse problems can be faster on CPU because GPU setup and transfers cost
 more than the arithmetic.
 
-The Candle CUDA tensor engine is also implemented and tested, but currently
-requires the source build described in :doc:`getting-started`. Ordinary wheels
-contain the CPU tensor engine and runtime-loaded GPU Pauli integration. They do
-not yet provide the Candle CUDA tensor engine. Native sampled trajectories
-remain CPU-only.
+For the Rust tensor simulator, choose a device when you create the simulator.
+
+.. code-block:: python
+
+   sim = mp.PatternSimulator(pattern, device="metal:0")
+   value, gradient = sim.expectation_and_grad(angles, "Z")
+   print(sim.gpu_products)
+
+* ``cpu`` is the default and uses double precision.
+* ``metal:0`` on macOS and ``vulkan:0`` on Linux use the first available
+  hardware adapter. The standard wheels include both the Rust code and the
+  shader for the corresponding platform. These experimental modes use
+  single-precision complex products on the GPU during contraction and
+  backpropagation. Small products, normalization and observable evaluation
+  stay on the CPU in double precision. For branches with very low probability,
+  check the result in double precision.
+* ``cuda:0`` uses Candle in double precision and requires the CUDA
+  :doc:`source build <getting-started>`.
+
+Each simulator selects one device. On a machine with multiple GPUs, use
+different indices for independent simulations. A single contraction is not
+split across devices. Sampled trajectories (``force0=False``) run on CPU.
+
+``sim.gpu_products`` counts Metal or Vulkan products since the network was
+built. It can stay at zero on a long wire because each product is small.
+For these cases CPU execution usually avoids unnecessary transfer costs.
 
 Validation and benchmarks
 -------------------------
@@ -90,11 +111,12 @@ and repeated shots. Pauli derivative tests retain paths whose coefficient is
 zero at Clifford angles. LC tests enumerate every pair of four-vertex graphs
 and verify returned symplectic certificates.
 
-The native wheels are built and smoke-tested on Linux x86-64/ARM64, Windows x86-64,
-and macOS Intel/ARM. GPU tests are opt-in because hosted CI runners lack NVIDIA
-hardware. The cuPauliProp and Candle paths have been exercised on an RTX PRO
-6000 Blackwell GPU. Use ``MENTPY_TEST_CUPAULI=cuda:0`` for cuPauliProp tests and
-``MENTPY_TEST_DEVICE=cuda:0`` for the tensor tests in a CUDA-enabled build.
+The native wheels are built and smoke-tested on Linux x86-64/ARM64, Windows
+x86-64, and macOS Intel/ARM. To run the tensor checks on hardware, set
+``MENTPY_TEST_DEVICE`` to ``metal:0``, ``vulkan:0``, or ``cuda:0`` and run
+``python -m pytest tests/simulators/test_rust_simulator.py``. The tests
+compare states, expectation values and gradients with independent references.
+For cuPauliProp tests use ``MENTPY_TEST_CUPAULI=cuda:0``.
 
 The :ref:`benchmarks` in ``tests/benchmarks`` measure performance on your
 hardware. The fastest backend depends on the graph and the observable.
@@ -104,10 +126,11 @@ can outperform either Pauli engine when the expansion becomes dense.
 Resource states and further work
 --------------------------------
 
-The current quantum preparation model is still a qubit graph state with explicit
-input states. General MPS resources, higher-dimensional sites, and local Kraus
-instruments are not implemented. An AKLT wire requires that extension; a qubit
-CZ graph should not be labeled an AKLT state. The proposed first resource
-extension is a spin-1 AKLT MPS with measurement probabilities, conditional states,
-and logical boundary readout. Two-dimensional AKLT and approximate propagation
-need separate correctness and error-budget milestones.
+The tensor simulator starts with a qubit graph state. You can supply a joint
+state for the input qubits. The other qubits start in :math:`|+\rangle`,
+and each edge applies a controlled-Z gate. Tensor contraction describes how
+MentPy simulates this preparation.
+
+A spin-1 AKLT wire needs three local basis states at each site and a rule for
+updating the remaining state after a measurement. Supporting those operations
+on a user-supplied matrix product state is planned.

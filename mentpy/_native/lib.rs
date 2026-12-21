@@ -6,6 +6,8 @@ mod algebra;
 mod contract;
 mod cupauli;
 mod flow;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+mod gpu;
 mod lc;
 mod pauli;
 mod tensor;

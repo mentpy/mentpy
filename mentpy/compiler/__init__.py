@@ -4,6 +4,6 @@
 # See <http://www.apache.org/licenses/LICENSE-2.0> for details.
 """Compilation helpers."""
 
-from .core import CompileResult, compile, from_qasm
+from .core import CompileResult, compile, from_gridsynth, from_qasm
 
-__all__ = ["CompileResult", "compile", "from_qasm"]
+__all__ = ["CompileResult", "compile", "from_gridsynth", "from_qasm"]

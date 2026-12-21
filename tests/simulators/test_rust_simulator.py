@@ -15,6 +15,7 @@ import mentpy as mp
 from mentpy import _rust
 
 DEVICE = os.environ.get("MENTPY_TEST_DEVICE", "cpu")
+MIXED_PRECISION = DEVICE.startswith(("metal", "vulkan"))
 
 
 def test_large_angles_are_not_snapped_to_clifford_values():
@@ -88,9 +89,11 @@ def test_larger_contractions_and_adjoint():
     reference = mp.PatternSimulator(pattern, backend="numpy")
     observable = mp.Observable({"XYZIYXZ": 0.7, "ZZZZZZZ": -0.4})
     value, derivative = native.expectation_and_grad(angles, observable)
-    np.testing.assert_allclose(native.run(angles), reference.run(angles), atol=1e-12)
+    # Metal and Vulkan use complex64 products. Keep CPU and CUDA at complex128.
+    atol = 1e-7 if MIXED_PRECISION else 1e-12
+    np.testing.assert_allclose(native.run(angles), reference.run(angles), atol=atol)
     np.testing.assert_allclose(
-        value, reference.expectation(angles, observable), atol=1e-12
+        value, reference.expectation(angles, observable), atol=atol
     )
     expected = mp.gradients.get_gradient(
         lambda a: reference.expectation(a, observable), angles, method="fd", h=1e-5
@@ -249,3 +252,31 @@ def test_expectation_seed_controls_intermediate_outcomes():
     sim = mp.PatternSimulator(pattern, [1, 0], force0=False, seed=7)
     expected = mp.Observable("Z").expectation(sim.run([], seed=19))
     assert [sim.expectation([], "Z", seed=19) for _ in range(8)] == [expected] * 8
+
+
+def test_portable_gpu_products():
+    """Force actual GPU submissions in the forward and reverse passes."""
+    graph = mp.GraphState(nx.gnp_random_graph(19, 0.34, seed=49))
+    pattern = mp.MBQCircuit(graph, [0, 1], list(range(14, 19)), initialize_flow=False)
+    angles = np.linspace(0.2, 1.3, 14)
+    obs = mp.Observable({"YXZIX": 0.7, "IIXYZ": -0.4})
+    ref = mp.PatternSimulator(pattern, backend="rust")
+    expected = ref.run(angles, output_form="sv")
+    value, gradient = ref.expectation_and_grad(angles, obs)
+    assert ref.gpu_products == 0
+    if not MIXED_PRECISION:
+        return
+    sim = mp.PatternSimulator(pattern, backend="rust", device=DEVICE)
+    np.testing.assert_allclose(sim.run(angles, output_form="sv"), expected, atol=2e-6)
+    forward = sim.gpu_products
+    assert forward > 0
+    result, derivative = sim.expectation_and_grad(angles, obs)
+    assert sim.gpu_products > 2 * forward
+    np.testing.assert_allclose(result, value, atol=2e-6)
+    np.testing.assert_allclose(derivative, gradient, atol=2e-6)
+
+
+@pytest.mark.parametrize("name", ["metal:-1", "vulkan:bad", "cpu:1", "gpu"])
+def test_invalid_tensor_device(name):
+    with pytest.raises(ValueError, match="device"):
+        mp.PatternSimulator(mp.templates.linear_cluster(2), device=name)

@@ -22,5 +22,9 @@ fxhash = "0.2"
 libloading = "0.8"
 bytemuck = "1"
 
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+wgpu = { version = "30.0.2", default-features = false, features = ["std", "metal", "vulkan", "wgsl"] }
+pollster = "0.4"
+
 [features]
 cuda = ["candle-core/cuda"]

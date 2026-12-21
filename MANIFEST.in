@@ -1,4 +1,4 @@
 include mentpy/_native/Cargo.lock
-include mentpy/_native/*.rs mentpy/_native/*.toml mentpy/_native/*.hbs
+include mentpy/_native/*.rs mentpy/_native/*.wgsl mentpy/_native/*.toml mentpy/_native/*.hbs
 recursive-include examples *.py *.csv
 recursive-include tests *.py
