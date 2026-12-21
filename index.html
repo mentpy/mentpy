@@ -990,15 +990,14 @@ OpenQASM import with ZX simplification, and a compatible JAX interface.</p>
 <li><p>Compute Pauli Lie closure and graph-state local-Clifford equivalence in Rust.</p></li>
 </ul>
 <h2 id="roadmap">Roadmap<a class="headerlink" href="#roadmap" title="Link to this heading">¶</a></h2>
-<p>The native flow, contraction, gradient, trajectory, and sparse Pauli engines are
-implemented. The next steps extend the patterns and resource states they can
-represent:</p>
 <ul class="simple">
-<li><p>Extend Pauli circuit extraction beyond causal-flow X/Y/XY patterns.</p></li>
-<li><p>Add controlled approximation with reported error bounds and efficient joint sampling.</p></li>
-<li><p>Introduce MPS resources and local measurement instruments, starting with an AKLT wire.</p></li>
-<li><p>Improve contraction ordering for wider patterns and distribute the CUDA tensor build.</p></li>
-<li><p>Expand hardware-aware compilation and dynamic-circuit execution examples.</p></li>
+<li><p>Support resource states specified as matrix product states, starting with
+a spin-1 AKLT wire. Compute each measurement outcome’s probability and the
+state left on the wire after that outcome.</p></li>
+<li><p>Extend Pauli propagation to patterns that have generalized flow but no
+causal flow.</p></li>
+<li><p>Let users trade accuracy for speed in Pauli propagation and report a bound
+on the error from discarded terms.</p></li>
 </ul>
 <p>See <a class="reference internal" href="native.html"><span class="doc">Native execution</span></a> for supported execution paths, validation, and remaining limits.</p>
 <h2 id="contributing">Contributing<a class="headerlink" href="#contributing" title="Link to this heading">¶</a></h2>

@@ -1132,11 +1132,30 @@ packages. <code class="docutils literal notranslate"><span class="pre">backend=&
 A CUDA 13-compatible NVIDIA driver is required, but a toolkit is not needed.
 Small sparse problems can be faster on CPU because GPU setup and transfers cost
 more than the arithmetic.</p>
-<p>The Candle CUDA tensor engine is also implemented and tested, but currently
-requires the source build described in <a class="reference internal" href="getting-started.html"><span class="doc">Installation</span></a>. Ordinary wheels
-contain the CPU tensor engine and runtime-loaded GPU Pauli integration. They do
-not yet provide the Candle CUDA tensor engine. Native sampled trajectories
-remain CPU-only.</p>
+<p>For the Rust tensor simulator, choose a device when you create the simulator.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="n">sim</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">PatternSimulator</span><span class="p">(</span><span class="n">pattern</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"metal:0"</span><span class="p">)</span>
+<span class="n">value</span><span class="p">,</span> <span class="n">gradient</span> <span class="o">=</span> <span class="n">sim</span><span class="o">.</span><span class="n">expectation_and_grad</span><span class="p">(</span><span class="n">angles</span><span class="p">,</span> <span class="s2">"Z"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">sim</span><span class="o">.</span><span class="n">gpu_products</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">cpu</span></code> is the default and uses double precision.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">metal:0</span></code> on macOS and <code class="docutils literal notranslate"><span class="pre">vulkan:0</span></code> on Linux use the first available
+hardware adapter. The standard wheels include both the Rust code and the
+shader for the corresponding platform. These experimental modes use
+single-precision complex products on the GPU during contraction and
+backpropagation. Small products, normalization and observable evaluation
+stay on the CPU in double precision. For branches with very low probability,
+check the result in double precision.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cuda:0</span></code> uses Candle in double precision and requires the CUDA
+<a class="reference internal" href="getting-started.html"><span class="doc">source build</span></a>.</p></li>
+</ul>
+<p>Each simulator selects one device. On a machine with multiple GPUs, use
+different indices for independent simulations. A single contraction is not
+split across devices. Sampled trajectories (<code class="docutils literal notranslate"><span class="pre">force0=False</span></code>) run on CPU.</p>
+<p><code class="docutils literal notranslate"><span class="pre">sim.gpu_products</span></code> counts Metal or Vulkan products since the network was
+built. It can stay at zero on a long wire because each product is small.
+For these cases CPU execution usually avoids unnecessary transfer costs.</p>
 <h2 id="validation-and-benchmarks">Validation and benchmarks<a class="headerlink" href="#validation-and-benchmarks" title="Link to this heading">¶</a></h2>
 <p>Tests compare tiny patterns with dense simulation and direct circuit results,
 check normalized gradients against finite differences, cover all measurement
@@ -1144,23 +1163,24 @@ planes, and exercise impossible branches, adaptive outcomes, output ordering,
 and repeated shots. Pauli derivative tests retain paths whose coefficient is
 zero at Clifford angles. LC tests enumerate every pair of four-vertex graphs
 and verify returned symplectic certificates.</p>
-<p>The native wheels are built and smoke-tested on Linux x86-64/ARM64, Windows x86-64,
-and macOS Intel/ARM. GPU tests are opt-in because hosted CI runners lack NVIDIA
-hardware. The cuPauliProp and Candle paths have been exercised on an RTX PRO
-6000 Blackwell GPU. Use <code class="docutils literal notranslate"><span class="pre">MENTPY_TEST_CUPAULI=cuda:0</span></code> for cuPauliProp tests and
-<code class="docutils literal notranslate"><span class="pre">MENTPY_TEST_DEVICE=cuda:0</span></code> for the tensor tests in a CUDA-enabled build.</p>
+<p>The native wheels are built and smoke-tested on Linux x86-64/ARM64, Windows
+x86-64, and macOS Intel/ARM. To run the tensor checks on hardware, set
+<code class="docutils literal notranslate"><span class="pre">MENTPY_TEST_DEVICE</span></code> to <code class="docutils literal notranslate"><span class="pre">metal:0</span></code>, <code class="docutils literal notranslate"><span class="pre">vulkan:0</span></code>, or <code class="docutils literal notranslate"><span class="pre">cuda:0</span></code> and run
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pytest</span> <span class="pre">tests/simulators/test_rust_simulator.py</span></code>. The tests
+compare states, expectation values and gradients with independent references.
+For cuPauliProp tests use <code class="docutils literal notranslate"><span class="pre">MENTPY_TEST_CUPAULI=cuda:0</span></code>.</p>
 <p>The <a class="reference internal" href="getting-started.html#benchmarks"><span class="std std-ref">Benchmarks</span></a> in <code class="docutils literal notranslate"><span class="pre">tests/benchmarks</span></code> measure performance on your
 hardware. The fastest backend depends on the graph and the observable.
 For example, wider Pauli expansions can favor the GPU while tensor contraction
 can outperform either Pauli engine when the expansion becomes dense.</p>
 <h2 id="resource-states-and-further-work">Resource states and further work<a class="headerlink" href="#resource-states-and-further-work" title="Link to this heading">¶</a></h2>
-<p>The current quantum preparation model is still a qubit graph state with explicit
-input states. General MPS resources, higher-dimensional sites, and local Kraus
-instruments are not implemented. An AKLT wire requires that extension; a qubit
-CZ graph should not be labeled an AKLT state. The proposed first resource
-extension is a spin-1 AKLT MPS with measurement probabilities, conditional states,
-and logical boundary readout. Two-dimensional AKLT and approximate propagation
-need separate correctness and error-budget milestones.</p>
+<p>The tensor simulator starts with a qubit graph state. You can supply a joint
+state for the input qubits. The other qubits start in <span class="math notranslate nohighlight">\(|+\rangle\)</span>,
+and each edge applies a controlled-Z gate. Tensor contraction describes how
+MentPy simulates this preparation.</p>
+<p>A spin-1 AKLT wire needs three local basis states at each site and a rule for
+updating the remaining state after a measurement. Supporting those operations
+on a user-supplied matrix product state is planned.</p>
 
 
 
@@ -1228,6 +1248,9 @@ need separate correctness and error-budget milestones.</p>
     
       
         <script src="_static/sphinx_immaterial_theme.ce3f826234c1e494c.min.js?v=6917d573"></script>
+        <script type="text/x-mathjax-config">MathJax.Hub.Config({"tex2jax": {"inlineMath": [["\\(", "\\)"]], "displayMath": [["\\[", "\\]"]]}})</script>
+        <script>window.MathJax = {"tex": {"inlineMath": [["\\(", "\\)"]], "displayMath": [["\\[", "\\]"]]}}</script>
+        <script id="MathJax-script" src="_static/mathjax/tex-mml-chtml.js?v=cadf963e"></script>
     
   </body>
 </html>

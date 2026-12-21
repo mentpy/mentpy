@@ -56,14 +56,17 @@ contraction uses an iterative reverse-mode tape on CPU, with GEMM kernels for
 larger products. The Python flow algorithms remain as independent references
 for validation.
 
+The standard wheels support mixed-precision tensor products on Apple Metal
+and Linux Vulkan devices. See :doc:`native` for device selection and precision.
+
 CUDA tensor contraction is available in source builds made with the Cargo
 ``cuda`` feature and a compatible CUDA toolkit. It uses Candle for tensor
-operations and differentiation. CPU wheels do not contain this CUDA build.
+operations and differentiation. The standard wheels omit this CUDA build.
 For a source build, add ``features = ["cuda"]`` to the existing
 ``[[tool.setuptools-rust.ext-modules]]`` table in ``pyproject.toml`` before
 installing. The CUDA toolkit must be on the compiler and library search paths.
 Select a GPU explicitly with ``backend="rust", device="cuda:0"``; requesting
-CUDA from a CPU-only build raises an error. Driver and toolkit availability are
+CUDA without this feature raises an error. Driver and toolkit availability are
 separate from the standard Python dependencies.
 
 Development checks

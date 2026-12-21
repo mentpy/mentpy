@@ -1098,14 +1098,16 @@ operations and reuses one elimination for each generalized-flow layer. Tensor
 contraction uses an iterative reverse-mode tape on CPU, with GEMM kernels for
 larger products. The Python flow algorithms remain as independent references
 for validation.</p>
+<p>The standard wheels support mixed-precision tensor products on Apple Metal
+and Linux Vulkan devices. See <a class="reference internal" href="native.html"><span class="doc">Native execution</span></a> for device selection and precision.</p>
 <p>CUDA tensor contraction is available in source builds made with the Cargo
 <code class="docutils literal notranslate"><span class="pre">cuda</span></code> feature and a compatible CUDA toolkit. It uses Candle for tensor
-operations and differentiation. CPU wheels do not contain this CUDA build.
+operations and differentiation. The standard wheels omit this CUDA build.
 For a source build, add <code class="docutils literal notranslate"><span class="pre">features</span> <span class="pre">=</span> <span class="pre">[&quot;cuda&quot;]</span></code> to the existing
 <code class="docutils literal notranslate"><span class="pre">[[tool.setuptools-rust.ext-modules]]</span></code> table in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> before
 installing. The CUDA toolkit must be on the compiler and library search paths.
 Select a GPU explicitly with <code class="docutils literal notranslate"><span class="pre">backend=&quot;rust&quot;,</span> <span class="pre">device=&quot;cuda:0&quot;</span></code>; requesting
-CUDA from a CPU-only build raises an error. Driver and toolkit availability are
+CUDA without this feature raises an error. Driver and toolkit availability are
 separate from the standard Python dependencies.</p>
 <h2 id="development-checks">Development checks<a class="headerlink" href="#development-checks" title="Link to this heading">¶</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>black<span class="w"> </span>--check<span class="w"> </span>.

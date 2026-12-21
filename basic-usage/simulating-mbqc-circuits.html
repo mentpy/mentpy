@@ -1307,110 +1307,45 @@ the calculation does not silently truncate or switch devices. CPU gradients use
 warm runtime, and term growth against CPU propagation. The benchmark checks
 expectations and derivatives before reporting timings.</p>
 <h2 id="clifford-t-rotations-on-a-long-wire"><span id="clifford-t-long-wire"></span>Clifford+T rotations on a long wire<a class="headerlink" href="#clifford-t-rotations-on-a-long-wire" title="Link to this heading">¶</a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">jax-tn</span></code> backend is especially useful for one-dimensional clusters. A
-long 1D cluster can represent a compiled single-qubit rotation using only
-discrete XY-plane measurement bases. In the standard one-way convention, an
-XY measurement at angle <code class="docutils literal notranslate"><span class="pre">alpha</span></code> implements a <code class="docutils literal notranslate"><span class="pre">J(alpha)</span></code> step, so Clifford+T
-circuits can be lowered to a chain whose fixed measurement angles are only
-<code class="docutils literal notranslate"><span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">pi/2</span></code>, and <code class="docutils literal notranslate"><span class="pre">pi/4</span></code>.</p>
-<p>The optional <code class="docutils literal notranslate"><span class="pre">pygridsynth</span></code> package can synthesize a near-<code class="docutils literal notranslate"><span class="pre">T</span></code> Z-rotation into
-Clifford+T gates. The fallback string below is the sequence returned for this
-example with tolerance <code class="docutils literal notranslate"><span class="pre">1e-4</span></code>. Install it with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;mentpy[synthesis]&quot;</span></code>
-when you want to compile new angles. The compiler is asked for <code class="docutils literal notranslate"><span class="pre">-target_theta</span></code>
-because the positive measurement pairs below implement the adjoint <code class="docutils literal notranslate"><span class="pre">S</span></code> and
-<code class="docutils literal notranslate"><span class="pre">T</span></code> phases in this forced-outcome convention.</p>
-<div class="highlight-ipython notranslate"><div class="highlight"><pre><span></span><code><span class="gp">In [28]: </span><span class="n">target_theta</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span> <span class="o">+</span> <span class="mf">1e-3</span>
+<p>We want to rotate a qubit by <span class="math notranslate nohighlight">\(\pi/7\)</span> about the Z axis using only
+Clifford and T gates. Install PyGridSynth with <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;mentpy[synthesis]&quot;</span></code>.</p>
+<div class="highlight-ipython notranslate"><div class="highlight"><pre><span></span><code><span class="gp">In [28]: </span><span class="kn">import</span><span class="w"> </span><span class="nn">mentpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mp</span>
 
-<span class="gp">In [29]: </span><span class="n">epsilon</span> <span class="o">=</span> <span class="s2">"1e-4"</span>
+<span class="gp">In [29]: </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
-<span class="gp">In [30]: </span><span class="n">fallback_gates</span> <span class="o">=</span> <span class="p">(</span>
-<span class="gp">   ....: </span>    <span class="s2">"HTHTSHTSHTHTSHTHTHTSHTSHTSHTSHTHTHTSHTSHTHTSHTHTHTHTHTHTHT"</span>
-<span class="gp">   ....: </span>    <span class="s2">"SHTHTHTSHTHTSHTHTSHTSHTSHTHTSHTSHTSHTSHTHTHTSHTSHTHTSHWWWWW"</span>
-<span class="gp">   ....: </span><span class="p">)</span>
-<span class="gp">   ....: </span>
+<span class="gp">In [30]: </span><span class="kn">from</span><span class="w"> </span><span class="nn">mpmath</span><span class="w"> </span><span class="kn">import</span> <span class="n">mpf</span><span class="p">,</span> <span class="n">pi</span>
 
-<span class="gp">In [31]: </span><span class="k">try</span><span class="p">:</span>
-<span class="gp">   ....: </span>    <span class="kn">import</span><span class="w"> </span><span class="nn">mpmath</span>
-<span class="gp">   ....: </span>    <span class="kn">from</span><span class="w"> </span><span class="nn">pygridsynth.gridsynth</span><span class="w"> </span><span class="kn">import</span> <span class="n">gridsynth_gates</span>
-<span class="gp">   ....: </span>    <span class="n">gates</span> <span class="o">=</span> <span class="n">gridsynth_gates</span><span class="p">(</span>
-<span class="gp">   ....: </span>        <span class="n">theta</span><span class="o">=-</span><span class="p">(</span><span class="n">mpmath</span><span class="o">.</span><span class="n">mp</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span> <span class="o">+</span> <span class="n">mpmath</span><span class="o">.</span><span class="n">mpf</span><span class="p">(</span><span class="s2">"0.001"</span><span class="p">)),</span>
-<span class="gp">   ....: </span>        <span class="n">epsilon</span><span class="o">=</span><span class="n">mpmath</span><span class="o">.</span><span class="n">mpf</span><span class="p">(</span><span class="n">epsilon</span><span class="p">),</span>
-<span class="gp">   ....: </span>    <span class="p">)</span>
-<span class="gp">   ....: </span><span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
-<span class="gp">   ....: </span>    <span class="n">gates</span> <span class="o">=</span> <span class="n">fallback_gates</span>
-<span class="gp">   ....: </span>
+<span class="gp">In [31]: </span><span class="kn">from</span><span class="w"> </span><span class="nn">pygridsynth</span><span class="w"> </span><span class="kn">import</span> <span class="n">gridsynth_gates</span>
 
-<span class="gp">In [32]: </span><span class="k">def</span><span class="w"> </span><span class="nf">clifford_t_to_1d_angles</span><span class="p">(</span><span class="n">gates</span><span class="p">):</span>
-<span class="gp">   ....: </span>    <span class="n">angles</span> <span class="o">=</span> <span class="p">[]</span>
-<span class="gp">   ....: </span>    <span class="k">for</span> <span class="n">gate</span> <span class="ow">in</span> <span class="n">gates</span><span class="p">:</span>
-<span class="gp">   ....: </span>        <span class="k">if</span> <span class="n">gate</span> <span class="o">==</span> <span class="s2">"H"</span><span class="p">:</span>
-<span class="gp">   ....: </span>            <span class="n">angles</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
-<span class="gp">   ....: </span>        <span class="k">elif</span> <span class="n">gate</span> <span class="o">==</span> <span class="s2">"S"</span><span class="p">:</span>
-<span class="gp">   ....: </span>            <span class="n">angles</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
-<span class="gp">   ....: </span>        <span class="k">elif</span> <span class="n">gate</span> <span class="o">==</span> <span class="s2">"T"</span><span class="p">:</span>
-<span class="gp">   ....: </span>            <span class="n">angles</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
-<span class="gp">   ....: </span>        <span class="k">elif</span> <span class="n">gate</span> <span class="o">==</span> <span class="s2">"X"</span><span class="p">:</span>
-<span class="gp">   ....: </span>            <span class="n">angles</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
-<span class="gp">   ....: </span>        <span class="k">elif</span> <span class="n">gate</span> <span class="o">==</span> <span class="s2">"W"</span><span class="p">:</span>
-<span class="gp">   ....: </span>            <span class="k">pass</span>
-<span class="gp">   ....: </span>        <span class="k">else</span><span class="p">:</span>
-<span class="gp">   ....: </span>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unsupported gate </span><span class="si">{</span><span class="n">gate</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-<span class="gp">   ....: </span>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">angles</span><span class="p">)</span>
-<span class="gp">   ....: </span>
+<span class="gp">In [32]: </span><span class="n">theta</span> <span class="o">=</span> <span class="n">pi</span> <span class="o">/</span> <span class="mi">7</span>
 
-<span class="gp">In [33]: </span><span class="n">angles</span> <span class="o">=</span> <span class="n">clifford_t_to_1d_angles</span><span class="p">(</span><span class="n">gates</span><span class="p">)</span>
+<span class="gp">In [33]: </span><span class="n">gates</span> <span class="o">=</span> <span class="n">gridsynth_gates</span><span class="p">(</span><span class="n">theta</span><span class="p">,</span> <span class="n">epsilon</span><span class="o">=</span><span class="n">mpf</span><span class="p">(</span><span class="s2">"1e-4"</span><span class="p">))</span>
 
-<span class="gp">In [34]: </span><span class="n">wire</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">templates</span><span class="o">.</span><span class="n">linear_cluster</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">angles</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+<span class="gp">In [34]: </span><span class="n">wire</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">from_gridsynth</span><span class="p">(</span><span class="n">gates</span><span class="p">)</span>
 
-<span class="gp">In [35]: </span><span class="k">for</span> <span class="n">node</span><span class="p">,</span> <span class="n">angle</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">wire</span><span class="o">.</span><span class="n">outputc</span><span class="p">,</span> <span class="n">angles</span><span class="p">):</span>
-<span class="gp">   ....: </span>    <span class="n">wire</span><span class="p">[</span><span class="n">node</span><span class="p">]</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">Ment</span><span class="p">(</span><span class="n">angle</span><span class="p">,</span> <span class="s2">"XY"</span><span class="p">)</span>
-<span class="gp">   ....: </span>
-
-<span class="gp">In [36]: </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Clifford+T gates: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">gates</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-<span class="go">Clifford+T gates: 117</span>
-
-<span class="gp">In [37]: </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"T gates: </span><span class="si">{</span><span class="n">gates</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s1">'T'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="gp">In [35]: </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"T gates: </span><span class="si">{</span><span class="n">gates</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s1">'T'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="go">T gates: 44</span>
 
-<span class="gp">In [38]: </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"1D cluster nodes: </span><span class="si">{</span><span class="n">wire</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">number_of_nodes</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-<span class="go">1D cluster nodes: 180</span>
-
-<span class="gp">In [39]: </span><span class="nb">print</span><span class="p">(</span><span class="nb">sorted</span><span class="p">({</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">angle</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">angle</span> <span class="ow">in</span> <span class="n">angles</span><span class="p">}))</span>
-<span class="go">[0.0, 0.25, 0.5]</span>
+<span class="gp">In [36]: </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Cluster nodes: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">wire</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="go">Cluster nodes: 184</span>
 </code></pre></div>
 </div>
-<p>The circuit above has no trainable angles. It is a fixed, long measurement
-pattern whose bases are only <code class="docutils literal notranslate"><span class="pre">X</span></code>, <code class="docutils literal notranslate"><span class="pre">Y</span></code>, and <code class="docutils literal notranslate"><span class="pre">(X+Y)/sqrt(2)</span></code>. We can verify
-the effective one-qubit unitary by simulating the two computational-basis inputs
-with the tensor-network backend:</p>
-<div class="highlight-ipython notranslate"><div class="highlight"><pre><span></span><code><span class="gp">In [40]: </span><span class="k">def</span><span class="w"> </span><span class="nf">simulated_unitary</span><span class="p">(</span><span class="n">circuit</span><span class="p">):</span>
-<span class="gp">   ....: </span>    <span class="n">columns</span> <span class="o">=</span> <span class="p">[]</span>
-<span class="gp">   ....: </span>    <span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">])]:</span>
-<span class="gp">   ....: </span>        <span class="n">output</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">PatternSimulator</span><span class="p">(</span>
-<span class="gp">   ....: </span>            <span class="n">circuit</span><span class="p">,</span>
-<span class="gp">   ....: </span>            <span class="n">input_state</span><span class="o">=</span><span class="n">state</span><span class="p">,</span>
-<span class="gp">   ....: </span>            <span class="n">backend</span><span class="o">=</span><span class="s2">"jax-tn"</span><span class="p">,</span>
-<span class="gp">   ....: </span>        <span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">([],</span> <span class="n">output_form</span><span class="o">=</span><span class="s2">"sv"</span><span class="p">)</span>
-<span class="gp">   ....: </span>        <span class="n">columns</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">output</span><span class="p">))</span>
-<span class="gp">   ....: </span>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">(</span><span class="n">columns</span><span class="p">)</span>
-<span class="gp">   ....: </span>
+<p>Each gate becomes a short sequence of measurements on a linear cluster.
+The compiler fixes the measurement angles, so we pass an empty list to the
+simulator. For the default input <span class="math notranslate nohighlight">\(|+\rangle\)</span>, the rotation gives
+<span class="math notranslate nohighlight">\(\langle X \rangle = \cos(\theta)\)</span> and
+<span class="math notranslate nohighlight">\(\langle Y \rangle = \sin(\theta)\)</span>.</p>
+<div class="highlight-ipython notranslate"><div class="highlight"><pre><span></span><code><span class="gp">In [37]: </span><span class="n">simulator</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">PatternSimulator</span><span class="p">(</span><span class="n">wire</span><span class="p">)</span>
 
-<span class="gp">In [41]: </span><span class="k">def</span><span class="w"> </span><span class="nf">rz</span><span class="p">(</span><span class="n">theta</span><span class="p">):</span>
-<span class="gp">   ....: </span>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">0.5</span><span class="n">j</span> <span class="o">*</span> <span class="n">theta</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mf">0.5</span><span class="n">j</span> <span class="o">*</span> <span class="n">theta</span><span class="p">)])</span>
-<span class="gp">   ....: </span>
+<span class="gp">In [38]: </span><span class="n">x</span> <span class="o">=</span> <span class="n">simulator</span><span class="o">.</span><span class="n">expectation</span><span class="p">([],</span> <span class="s2">"X"</span><span class="p">)</span>
 
-<span class="gp">In [42]: </span><span class="k">def</span><span class="w"> </span><span class="nf">operator_error_up_to_phase</span><span class="p">(</span><span class="n">actual</span><span class="p">,</span> <span class="n">target</span><span class="p">):</span>
-<span class="gp">   ....: </span>    <span class="n">phase</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">actual</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
-<span class="gp">   ....: </span>    <span class="n">phase</span> <span class="o">=</span> <span class="n">phase</span> <span class="o">/</span> <span class="nb">abs</span><span class="p">(</span><span class="n">phase</span><span class="p">)</span>
-<span class="gp">   ....: </span>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">phase</span> <span class="o">*</span> <span class="n">actual</span> <span class="o">-</span> <span class="n">target</span><span class="p">,</span> <span class="nb">ord</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
-<span class="gp">   ....: </span>
+<span class="gp">In [39]: </span><span class="n">y</span> <span class="o">=</span> <span class="n">simulator</span><span class="o">.</span><span class="n">expectation</span><span class="p">([],</span> <span class="s2">"Y"</span><span class="p">)</span>
 
-<span class="gp">In [43]: </span><span class="n">unitary</span> <span class="o">=</span> <span class="n">simulated_unitary</span><span class="p">(</span><span class="n">wire</span><span class="p">)</span>
+<span class="gp">In [40]: </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Target angle: </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="go">Target angle: 0.448799</span>
 
-<span class="gp">In [44]: </span><span class="n">error</span> <span class="o">=</span> <span class="n">operator_error_up_to_phase</span><span class="p">(</span><span class="n">unitary</span><span class="p">,</span> <span class="n">rz</span><span class="p">(</span><span class="n">target_theta</span><span class="p">))</span>
-
-<span class="gp">In [45]: </span><span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
-<span class="go">4.975174462476754e-05</span>
+<span class="gp">In [41]: </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Simulated angle: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="go">Simulated angle: 0.448720</span>
 </code></pre></div>
 </div>
 <h2 id="scaling-a-one-dimensional-tensor-network-contraction">Scaling a one-dimensional tensor-network contraction<a class="headerlink" href="#scaling-a-one-dimensional-tensor-network-contraction" title="Link to this heading">¶</a></h2>
@@ -1419,38 +1354,37 @@ measured qubits. In a one-dimensional cluster with one input and one output, the
 output state is still a single-qubit object even if the measured wire is long.
 That is the kind of low-treewidth pattern where <code class="docutils literal notranslate"><span class="pre">jax-tn</span></code> can go far beyond a
 dense statevector simulator.</p>
-<p>This executed example keeps the docs build small while still using the same
-code path as the long compiled rotation above:</p>
-<div class="highlight-ipython notranslate"><div class="highlight"><pre><span></span><code><span class="gp">In [46]: </span><span class="n">large_n</span> <span class="o">=</span> <span class="mi">101</span>
+<p>We can see this by simulating a wire of 101 qubits with JAX.</p>
+<div class="highlight-ipython notranslate"><div class="highlight"><pre><span></span><code><span class="gp">In [42]: </span><span class="n">large_n</span> <span class="o">=</span> <span class="mi">101</span>
 
-<span class="gp">In [47]: </span><span class="n">large_wire</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">templates</span><span class="o">.</span><span class="n">linear_cluster</span><span class="p">(</span><span class="n">large_n</span><span class="p">)</span>
+<span class="gp">In [43]: </span><span class="n">large_wire</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">templates</span><span class="o">.</span><span class="n">linear_cluster</span><span class="p">(</span><span class="n">large_n</span><span class="p">)</span>
 
-<span class="gp">In [48]: </span><span class="n">fixed_angles</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span>
+<span class="gp">In [44]: </span><span class="n">fixed_angles</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span>
 <span class="gp">   ....: </span>    <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">],</span>
 <span class="gp">   ....: </span>    <span class="nb">len</span><span class="p">(</span><span class="n">large_wire</span><span class="o">.</span><span class="n">outputc</span><span class="p">),</span>
 <span class="gp">   ....: </span><span class="p">)</span>
 <span class="gp">   ....: </span>
 
-<span class="gp">In [49]: </span><span class="k">for</span> <span class="n">node</span><span class="p">,</span> <span class="n">angle</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">large_wire</span><span class="o">.</span><span class="n">outputc</span><span class="p">,</span> <span class="n">fixed_angles</span><span class="p">):</span>
+<span class="gp">In [45]: </span><span class="k">for</span> <span class="n">node</span><span class="p">,</span> <span class="n">angle</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">large_wire</span><span class="o">.</span><span class="n">outputc</span><span class="p">,</span> <span class="n">fixed_angles</span><span class="p">):</span>
 <span class="gp">   ....: </span>    <span class="n">large_wire</span><span class="p">[</span><span class="n">node</span><span class="p">]</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">Ment</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">angle</span><span class="p">),</span> <span class="s2">"XY"</span><span class="p">)</span>
 <span class="gp">   ....: </span>
 
-<span class="gp">In [50]: </span><span class="n">large_simulator</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">PatternSimulator</span><span class="p">(</span>
+<span class="gp">In [46]: </span><span class="n">large_simulator</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">PatternSimulator</span><span class="p">(</span>
 <span class="gp">   ....: </span>    <span class="n">large_wire</span><span class="p">,</span>
 <span class="gp">   ....: </span>    <span class="n">backend</span><span class="o">=</span><span class="s2">"jax-tn"</span><span class="p">,</span>
 <span class="gp">   ....: </span>    <span class="n">output_form</span><span class="o">=</span><span class="s2">"sv"</span><span class="p">,</span>
 <span class="gp">   ....: </span><span class="p">)</span>
 <span class="gp">   ....: </span>
 
-<span class="gp">In [51]: </span><span class="n">large_state</span> <span class="o">=</span> <span class="n">large_simulator</span><span class="o">.</span><span class="n">run</span><span class="p">([])</span>
+<span class="gp">In [47]: </span><span class="n">large_state</span> <span class="o">=</span> <span class="n">large_simulator</span><span class="o">.</span><span class="n">run</span><span class="p">([])</span>
 
-<span class="gp">In [52]: </span><span class="nb">print</span><span class="p">(</span><span class="n">large_wire</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">number_of_nodes</span><span class="p">())</span>
+<span class="gp">In [48]: </span><span class="nb">print</span><span class="p">(</span><span class="n">large_wire</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">number_of_nodes</span><span class="p">())</span>
 <span class="go">101</span>
 
-<span class="gp">In [53]: </span><span class="nb">print</span><span class="p">(</span><span class="n">large_state</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="gp">In [49]: </span><span class="nb">print</span><span class="p">(</span><span class="n">large_state</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
 <span class="go">(2,)</span>
 
-<span class="gp">In [54]: </span><span class="nb">print</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">large_state</span><span class="p">)))</span>
+<span class="gp">In [50]: </span><span class="nb">print</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">large_state</span><span class="p">)))</span>
 <span class="go">0.9999999999999999</span>
 </code></pre></div>
 </div>
@@ -1484,33 +1418,34 @@ outputs or observable costs, and keep dense output states small.</p>
 <p><code class="docutils literal notranslate"><span class="pre">probabilities</span></code> returns exact output probabilities. <code class="docutils literal notranslate"><span class="pre">sample</span></code> returns a
 <code class="docutils literal notranslate"><span class="pre">Samples</span></code> object with output bitstrings, counts, shot count, measurement basis,
 and empirical frequencies. Output columns follow <code class="docutils literal notranslate"><span class="pre">quantum_output_nodes</span></code>.</p>
-<div class="highlight-ipython notranslate"><div class="highlight"><pre><span></span><code><span class="gp">In [55]: </span><span class="n">wire</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">templates</span><span class="o">.</span><span class="n">linear_cluster</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+<div class="highlight-ipython notranslate"><div class="highlight"><pre><span></span><code><span class="gp">In [51]: </span><span class="n">wire</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">templates</span><span class="o">.</span><span class="n">linear_cluster</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
 
-<span class="gp">In [56]: </span><span class="n">sample_sim</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">PatternSimulator</span><span class="p">(</span><span class="n">wire</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"jax-tn"</span><span class="p">)</span>
+<span class="gp">In [52]: </span><span class="n">sample_sim</span> <span class="o">=</span> <span class="n">mp</span><span class="o">.</span><span class="n">PatternSimulator</span><span class="p">(</span><span class="n">wire</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"jax-tn"</span><span class="p">)</span>
 
-<span class="gp">In [57]: </span><span class="n">angles</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">wire</span><span class="o">.</span><span class="n">trainable_nodes</span><span class="p">))</span>
+<span class="gp">In [53]: </span><span class="n">angles</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">wire</span><span class="o">.</span><span class="n">trainable_nodes</span><span class="p">))</span>
 
-<span class="gp">In [58]: </span><span class="n">sample_sim</span><span class="o">.</span><span class="n">probabilities</span><span class="p">(</span><span class="n">angles</span><span class="p">)</span>
-<span class="gh">Out[58]: </span><span class="go">Array([0.5, 0.5], dtype=float64)</span>
+<span class="gp">In [54]: </span><span class="n">sample_sim</span><span class="o">.</span><span class="n">probabilities</span><span class="p">(</span><span class="n">angles</span><span class="p">)</span>
+<span class="gh">Out[54]: </span><span class="go">Array([0.5, 0.5], dtype=float64)</span>
 
-<span class="gp">In [59]: </span><span class="n">samples</span> <span class="o">=</span> <span class="n">sample_sim</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">angles</span><span class="p">,</span> <span class="n">shots</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">7</span><span class="p">)</span>
+<span class="gp">In [55]: </span><span class="n">samples</span> <span class="o">=</span> <span class="n">sample_sim</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">angles</span><span class="p">,</span> <span class="n">shots</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">7</span><span class="p">)</span>
 
-<span class="gp">In [60]: </span><span class="n">samples</span><span class="o">.</span><span class="n">counts</span>
-<span class="gh">Out[60]: </span><span class="go">{'0': 517, '1': 507}</span>
+<span class="gp">In [56]: </span><span class="n">samples</span><span class="o">.</span><span class="n">counts</span>
+<span class="gh">Out[56]: </span><span class="go">{'0': 517, '1': 507}</span>
 
-<span class="gp">In [61]: </span><span class="n">x_samples</span> <span class="o">=</span> <span class="n">sample_sim</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">angles</span><span class="p">,</span> <span class="n">shots</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span> <span class="n">basis</span><span class="o">=</span><span class="s2">"X"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">7</span><span class="p">)</span>
+<span class="gp">In [57]: </span><span class="n">x_samples</span> <span class="o">=</span> <span class="n">sample_sim</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">angles</span><span class="p">,</span> <span class="n">shots</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span> <span class="n">basis</span><span class="o">=</span><span class="s2">"X"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">7</span><span class="p">)</span>
 
-<span class="gp">In [62]: </span><span class="n">x_samples</span><span class="o">.</span><span class="n">expectation</span>
-<span class="gh">Out[62]: </span><span class="go">1.0</span>
+<span class="gp">In [58]: </span><span class="n">x_samples</span><span class="o">.</span><span class="n">expectation</span>
+<span class="gh">Out[58]: </span><span class="go">1.0</span>
 </code></pre></div>
 </div>
 <h2 id="measurement-branches">Measurement branches<a class="headerlink" href="#measurement-branches" title="Link to this heading">¶</a></h2>
-<p>Both backends default to <code class="docutils literal notranslate"><span class="pre">force0=True</span></code>, which selects outcome zero at every
-intermediate measurement. A zero-probability branch raises an error. JAX raises
+<p>The Rust, NumPy, and JAX simulators default to <code class="docutils literal notranslate"><span class="pre">force0=True</span></code>, which selects
+outcome zero at every intermediate measurement. A zero-probability branch raises an error. JAX raises
 a runtime error when compiled execution reaches an impossible branch. MentPy
 uses the precision configured by the application. Set <code class="docutils literal notranslate"><span class="pre">JAX_ENABLE_X64=1</span></code> before
 starting Python when the calculation needs double precision.</p>
-<p>Use <code class="docutils literal notranslate"><span class="pre">backend=&quot;numpy&quot;,</span> <span class="pre">force0=False</span></code> to sample intermediate outcomes. The
+<p>Use <code class="docutils literal notranslate"><span class="pre">force0=False</span></code> on the Rust or NumPy CPU backend to sample intermediate
+outcomes. The
 simulator applies the pattern’s available flow corrections and evaluates
 controlled measurements against the recorded outcomes. Each <code class="docutils literal notranslate"><span class="pre">run()</span></code>
 returns a single trajectory and exposes its outcomes in <code class="docutils literal notranslate"><span class="pre">sim.outcomes</span></code>.
@@ -1588,6 +1523,9 @@ other framework exports.</p>
     
       
         <script src="../_static/sphinx_immaterial_theme.ce3f826234c1e494c.min.js?v=6917d573"></script>
+        <script type="text/x-mathjax-config">MathJax.Hub.Config({"tex2jax": {"inlineMath": [["\\(", "\\)"]], "displayMath": [["\\[", "\\]"]]}})</script>
+        <script>window.MathJax = {"tex": {"inlineMath": [["\\(", "\\)"]], "displayMath": [["\\[", "\\]"]]}}</script>
+        <script id="MathJax-script" src="../_static/mathjax/tex-mml-chtml.js?v=cadf963e"></script>
     
   </body>
 </html>
