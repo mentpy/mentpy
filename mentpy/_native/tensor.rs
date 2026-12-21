@@ -105,6 +105,44 @@ fn matmul(
     out
 }
 
+#[derive(Default)]
+pub struct Products {
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    gpu: Option<super::gpu::Gpu>,
+}
+
+impl Products {
+    pub fn new(device: &str) -> Result<Self> {
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        return Ok(Self {
+            gpu: Some(super::gpu::Gpu::new(device)?),
+        });
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+        candle_core::bail!("Unsupported tensor device: {device}")
+    }
+
+    pub fn count(&self) -> usize {
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        if let Some(gpu) = &self.gpu {
+            return gpu.count();
+        }
+        0
+    }
+
+    fn apply(&self, a: &[C], b: &[C], shape: [usize; 4], adjoints: [bool; 2]) -> Result<Vec<C>> {
+        let [batch, m, k, n] = shape;
+        let [ah, bh] = adjoints;
+        // Tiny products dominate narrow wires. Keep them in host memory.
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        if let Some(gpu) = &self.gpu {
+            if batch * m * n >= 4096 && k >= 8 {
+                return gpu.multiply(a, b, shape, adjoints);
+            }
+        }
+        Ok(matmul(a, b, batch, m, k, n, ah, bh))
+    }
+}
+
 struct Saved {
     left: Vec<C>,
     right: Vec<C>,
@@ -116,7 +154,12 @@ pub struct Tape {
     n_operands: usize,
 }
 
-pub fn contract(plan: &Plan, operands: Vec<Vec<C>>, gradient: bool) -> Result<(Vec<C>, Tape)> {
+pub fn contract(
+    products: &Products,
+    plan: &Plan,
+    operands: Vec<Vec<C>>,
+    gradient: bool,
+) -> Result<(Vec<C>, Tape)> {
     let n_operands = operands.len();
     let mut values: Vec<_> = operands.into_iter().map(Some).collect();
     let mut saved = Vec::new();
@@ -129,7 +172,7 @@ pub fn contract(plan: &Plan, operands: Vec<Vec<C>>, gradient: bool) -> Result<(V
             step.left_shape[2],
             step.right_shape[2],
         );
-        let mut result = matmul(&a, &b, batch, m, k, n, false, false);
+        let mut result = products.apply(&a, &b, [batch, m, k, n], [false, false])?;
         let scale = result.iter().map(|z| z.norm()).fold(0., f64::max);
         if !scale.is_finite() || scale <= f64::EPSILON {
             candle_core::bail!(
@@ -155,7 +198,7 @@ pub fn contract(plan: &Plan, operands: Vec<Vec<C>>, gradient: bool) -> Result<(V
 }
 
 impl Tape {
-    pub fn backward(self, plan: &Plan, output: Vec<C>) -> Vec<Vec<C>> {
+    pub fn backward(self, products: &Products, plan: &Plan, output: Vec<C>) -> Result<Vec<Vec<C>>> {
         let mut gradients: Vec<Option<Vec<C>>> = vec![None; self.n_operands + plan.steps.len()];
         *gradients.last_mut().unwrap() = Some(undo(output, &plan.output_axes));
         for (index, (step, saved)) in plan.steps.iter().zip(self.saved).enumerate().rev() {
@@ -169,16 +212,16 @@ impl Tape {
                 step.left_shape[2],
                 step.right_shape[2],
             );
-            let a = matmul(&grad, &saved.right, batch, m, n, k, false, true);
-            let b = matmul(&saved.left, &grad, batch, k, m, n, true, false);
+            let a = products.apply(&grad, &saved.right, [batch, m, n, k], [false, true])?;
+            let b = products.apply(&saved.left, &grad, [batch, k, m, n], [true, false])?;
             gradients[step.left] = Some(undo(a, &step.left_axes));
             gradients[step.right] = Some(undo(b, &step.right_axes));
         }
-        gradients
+        Ok(gradients
             .into_iter()
             .take(self.n_operands)
             .map(Option::unwrap)
-            .collect()
+            .collect())
     }
 }
 

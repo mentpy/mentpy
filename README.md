@@ -86,7 +86,11 @@ Use `backend="pauli"` for sparse output expectations on causal-flow X/Y/XY
 patterns. On supported Linux systems, `device="cuda:0"` selects cuPauliProp;
 its runtime libraries come with the standard install. A compatible NVIDIA
 driver is required. Dense Pauli output methods reuse the Rust state simulator.
-See the [native execution guide](docs/native.rst) for support limits and benchmarks.
+
+For postselected tensor contractions, the Rust backend can run larger matrix
+products and their gradients on Apple Metal (`device="metal:0"`) or Linux
+Vulkan (`device="vulkan:0"`). These experimental modes use mixed precision.
+See the [native execution guide](https://docs.mentpy.com/en/latest/native.html) for support limits and benchmarks.
 
 For visualization of circuits, you can use the `mp.draw(st)` function
 

@@ -48,15 +48,14 @@ Features
 
 Roadmap
 -------
-The native flow, contraction, gradient, trajectory, and sparse Pauli engines are
-implemented. The next steps extend the patterns and resource states they can
-represent:
 
-* Extend Pauli circuit extraction beyond causal-flow X/Y/XY patterns.
-* Add controlled approximation with reported error bounds and efficient joint sampling.
-* Introduce MPS resources and local measurement instruments, starting with an AKLT wire.
-* Improve contraction ordering for wider patterns and distribute the CUDA tensor build.
-* Expand hardware-aware compilation and dynamic-circuit execution examples.
+* Support resource states specified as matrix product states, starting with
+  a spin-1 AKLT wire. Compute each measurement outcome's probability and the
+  state left on the wire after that outcome.
+* Extend Pauli propagation to patterns that have generalized flow but no
+  causal flow.
+* Let users trade accuracy for speed in Pauli propagation and report a bound
+  on the error from discarded terms.
 
 See :doc:`native` for supported execution paths, validation, and remaining limits.
 

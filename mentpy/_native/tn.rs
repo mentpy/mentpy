@@ -21,9 +21,9 @@ fn error(error: candle_core::Error) -> PyErr {
     PyValueError::new_err(error.to_string())
 }
 
-fn device(name: &str) -> Result<Device> {
+fn device(name: &str) -> Result<(Device, tensor::Products)> {
     if name == "cpu" {
-        return Ok(Device::Cpu);
+        return Ok((Device::Cpu, tensor::Products::default()));
     }
     if name == "cuda" || name.starts_with("cuda:") {
         let index = name
@@ -31,9 +31,9 @@ fn device(name: &str) -> Result<Device> {
             .unwrap_or("0")
             .parse::<usize>()
             .map_err(|_| candle_core::Error::Msg("Invalid CUDA device index.".into()))?;
-        return Device::new_cuda(index);
+        return Ok((Device::new_cuda(index)?, tensor::Products::default()));
     }
-    candle_core::bail!("device must be 'cpu', 'cuda', or 'cuda:N'.")
+    Ok((Device::Cpu, tensor::Products::new(name)?))
 }
 
 #[pyclass]
@@ -41,6 +41,7 @@ pub struct TensorNetwork {
     operands: Vec<Operand>,
     plan: Plan,
     device: Device,
+    products: tensor::Products,
     n_inputs: usize,
     n_outputs: usize,
     n_measured: usize,
@@ -89,7 +90,7 @@ impl TensorNetwork {
         {
             return Err(PyValueError::new_err("Nodes must be unique; measurements and outputs must partition the graph, and edges must be distinct."));
         }
-        let dev = device(device_name).map_err(error)?;
+        let (dev, products) = device(device_name).map_err(error)?;
         let mut operands = Vec::new();
         let mut indices = Vec::new();
         let mut legs: Vec<_> = (0..n).map(|i| vec![i]).collect();
@@ -154,12 +155,18 @@ impl TensorNetwork {
             operands,
             plan,
             device: dev,
+            products,
             n_inputs: inputs.len(),
             n_outputs: outputs.len(),
             n_measured: measured.len(),
             explicit_input,
             cpu_constants,
         })
+    }
+
+    #[getter]
+    fn gpu_products(&self) -> usize {
+        self.products.count()
     }
 
     #[getter]
@@ -250,7 +257,7 @@ impl TensorNetwork {
                 }
             })
             .collect();
-        tensor::contract(&self.plan, operands, gradient)
+        tensor::contract(&self.products, &self.plan, operands, gradient)
     }
 
     fn validate(&self, angles: &[f64], re: &Option<Vec<f64>>, im: &Option<Vec<f64>>) -> Result<()> {
@@ -376,7 +383,7 @@ impl TensorNetwork {
             for z in &mut adjoint {
                 *z /= norm;
             }
-            let grads = tape.backward(&self.plan, adjoint);
+            let grads = tape.backward(&self.products, &self.plan, adjoint)?;
             let mut derivative = vec![0.; angles.len()];
             for (op, grad) in self.operands.iter().zip(grads) {
                 if let Operand::Measurement(i) = op {

@@ -81,8 +81,9 @@ class RustSimulator(BaseSimulator):
             Maximum number of elements in a planned tensor or active trajectory
             state. This does not bound total memory used by differentiation.
         device : str
-            "cpu" or "cuda:N". CUDA requires an extension built with CUDA support
-            and currently supports postselected tensor contraction only.
+            Use "cpu" for double precision, "metal:N" on macOS or "vulkan:N"
+            on Linux for mixed-precision products, or "cuda:N" in a CUDA
+            build. GPU devices require postselection.
         seed : int, optional
             Seed for output-shot sampling when a call does not supply its own seed.
         """
@@ -178,6 +179,11 @@ class RustSimulator(BaseSimulator):
             if self.force0
             else 2**self._network.max_frontier
         )
+
+    @property
+    def gpu_products(self):
+        """Number of Metal or Vulkan products dispatched since network creation."""
+        return self._network.gpu_products if self.force0 else 0
 
     @property
     def max_frontier(self):

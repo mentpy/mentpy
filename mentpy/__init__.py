@@ -17,7 +17,7 @@ from . import optimizers
 from . import utils
 from . import chem
 from . import compiler
-from .compiler import CompileResult, compile, from_qasm
+from .compiler import CompileResult, compile, from_gridsynth, from_qasm
 
 from packaging.version import parse as parse_version
 
