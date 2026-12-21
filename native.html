@@ -1149,8 +1149,8 @@ and macOS Intel/ARM. GPU tests are opt-in because hosted CI runners lack NVIDIA
 hardware. The cuPauliProp and Candle paths have been exercised on an RTX PRO
 6000 Blackwell GPU. Use <code class="docutils literal notranslate"><span class="pre">MENTPY_TEST_CUPAULI=cuda:0</span></code> for cuPauliProp tests and
 <code class="docutils literal notranslate"><span class="pre">MENTPY_TEST_DEVICE=cuda:0</span></code> for the tensor tests in a CUDA-enabled build.</p>
-<p>Reproducible benchmarks live in <code class="docutils literal notranslate"><span class="pre">benchmarks</span></code>. They report actual timings for
-the chosen graph and hardware; Rust or GPU execution is not a universal speedup.
+<p>The <a class="reference internal" href="getting-started.html#benchmarks"><span class="std std-ref">Benchmarks</span></a> in <code class="docutils literal notranslate"><span class="pre">tests/benchmarks</span></code> measure performance on your
+hardware. The fastest backend depends on the graph and the observable.
 For example, wider Pauli expansions can favor the GPU while tensor contraction
 can outperform either Pauli engine when the expansion becomes dense.</p>
 <h2 id="resource-states-and-further-work">Resource states and further work<a class="headerlink" href="#resource-states-and-further-work" title="Link to this heading">¶</a></h2>
@@ -1227,7 +1227,7 @@ need separate correctness and error-budget milestones.</p>
     <script id="__config" type="application/json">{"base": ".", "features": ["navigation.tabs", "navigation.top", "search.share", "toc.follow", "toc.sticky"], "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
     
       
-        <script src="_static/sphinx_immaterial_theme.32136f45f91ae6956.min.js?v=a7a9472a"></script>
+        <script src="_static/sphinx_immaterial_theme.ce3f826234c1e494c.min.js?v=6917d573"></script>
     
   </body>
 </html>

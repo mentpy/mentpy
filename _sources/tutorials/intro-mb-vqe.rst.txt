@@ -61,13 +61,12 @@ tensor contraction, including normalization of the selected branch.
 
 The complete script is :download:`vqe.py <../../examples/vqe.py>`. Run it with
 ``python examples/vqe.py`` to print the final energy and display the convergence
-plot. The docs build executes the same script below.
+plot. In the code below, ``example_dir`` points to the ``examples`` directory
+in the MentPy repository.
 
 .. ipython:: python
 
    import runpy
-   from pathlib import Path
-   example_dir = Path(mp.__file__).resolve().parents[1] / "examples"
    run = runpy.run_path(str(example_dir / "vqe.py"))
    energies = np.asarray(run["energies"])
    print(f"Energy after {run['steps']} iterations: {energies[-1]:.8f} Hartree")

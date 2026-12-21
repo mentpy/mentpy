@@ -1281,7 +1281,7 @@ different algorithms. Native gradients require <code class="docutils literal not
 <p><code class="docutils literal notranslate"><span class="pre">run</span></code>, <code class="docutils literal notranslate"><span class="pre">probabilities</span></code> and joint <code class="docutils literal notranslate"><span class="pre">sample</span></code> calls use the Rust state
 simulator, with its usual output-memory costs. Use <code class="docutils literal notranslate"><span class="pre">expectation</span></code> or
 <code class="docutils literal notranslate"><span class="pre">expectation_and_grad</span></code> to obtain the sparse-propagation benefits. Run
-<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">benchmarks.pauli</span></code> to compare the two algorithms on your machine.</p>
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">tests.benchmarks.pauli</span></code> to compare the two algorithms on your machine.</p>
 <p>On Linux with an NVIDIA GPU, select <code class="docutils literal notranslate"><span class="pre">device=&quot;cuda:0&quot;</span></code> to use cuPauliProp
 through MentPy’s native Rust interface. The standard Linux installation includes
 cuPauliProp and the CUDA runtime; a compatible CUDA 13 driver is required. A
@@ -1303,7 +1303,7 @@ The default is 256 MiB. Exceeding this limit or <code class="docutils literal no
 the calculation does not silently truncate or switch devices. CPU gradients use
 <code class="docutils literal notranslate"><span class="pre">max_tape</span></code> instead. <code class="docutils literal notranslate"><span class="pre">CUDA_VISIBLE_DEVICES</span></code> is respected.</p>
 <p>GPU launch and allocation costs dominate small patterns. Use
-<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">benchmarks.cupauli</span> <span class="pre">--device</span> <span class="pre">cuda:0</span></code> to measure first-call latency,
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">tests.benchmarks.cupauli</span> <span class="pre">--device</span> <span class="pre">cuda:0</span></code> to measure first-call latency,
 warm runtime, and term growth against CPU propagation. The benchmark checks
 expectations and derivatives before reporting timings.</p>
 <h2 id="clifford-t-rotations-on-a-long-wire"><span id="clifford-t-long-wire"></span>Clifford+T rotations on a long wire<a class="headerlink" href="#clifford-t-rotations-on-a-long-wire" title="Link to this heading">¶</a></h2>
@@ -1587,7 +1587,7 @@ other framework exports.</p>
     <script id="__config" type="application/json">{"base": "..", "features": ["navigation.tabs", "navigation.top", "search.share", "toc.follow", "toc.sticky"], "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
     
       
-        <script src="../_static/sphinx_immaterial_theme.32136f45f91ae6956.min.js?v=a7a9472a"></script>
+        <script src="../_static/sphinx_immaterial_theme.ce3f826234c1e494c.min.js?v=6917d573"></script>
     
   </body>
 </html>

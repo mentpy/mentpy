@@ -96,8 +96,8 @@ hardware. The cuPauliProp and Candle paths have been exercised on an RTX PRO
 6000 Blackwell GPU. Use ``MENTPY_TEST_CUPAULI=cuda:0`` for cuPauliProp tests and
 ``MENTPY_TEST_DEVICE=cuda:0`` for the tensor tests in a CUDA-enabled build.
 
-Reproducible benchmarks live in ``benchmarks``. They report actual timings for
-the chosen graph and hardware; Rust or GPU execution is not a universal speedup.
+The :ref:`benchmarks` in ``tests/benchmarks`` measure performance on your
+hardware. The fastest backend depends on the graph and the observable.
 For example, wider Pauli expansions can favor the GPU while tensor contraction
 can outperform either Pauli engine when the expansion becomes dense.
 
