@@ -162,7 +162,7 @@ different algorithms. Native gradients require ``force0=True``.
 ``run``, ``probabilities`` and joint ``sample`` calls use the Rust state
 simulator, with its usual output-memory costs. Use ``expectation`` or
 ``expectation_and_grad`` to obtain the sparse-propagation benefits. Run
-``python -m benchmarks.pauli`` to compare the two algorithms on your machine.
+``python -m tests.benchmarks.pauli`` to compare the two algorithms on your machine.
 
 On Linux with an NVIDIA GPU, select ``device="cuda:0"`` to use cuPauliProp
 through MentPy's native Rust interface. The standard Linux installation includes
@@ -189,7 +189,7 @@ the calculation does not silently truncate or switch devices. CPU gradients use
 ``max_tape`` instead. ``CUDA_VISIBLE_DEVICES`` is respected.
 
 GPU launch and allocation costs dominate small patterns. Use
-``python -m benchmarks.cupauli --device cuda:0`` to measure first-call latency,
+``python -m tests.benchmarks.cupauli --device cuda:0`` to measure first-call latency,
 warm runtime, and term growth against CPU propagation. The benchmark checks
 expectations and derivatives before reporting timings.
 

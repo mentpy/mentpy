@@ -14,14 +14,17 @@ on:
 jobs:
   native:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mentpy/_native
     steps:
     - uses: actions/checkout@v6
     - uses: actions/setup-python@v6
       with:
         python-version: '3.11'
     - run: cargo fmt --check
-    - run: cargo clippy -- -D warnings
-    - run: cargo test --lib
+    - run: cargo clippy --locked -- -D warnings
+    - run: cargo test --locked --lib
 
   build:
 

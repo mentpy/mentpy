@@ -4,7 +4,7 @@
 # See <http://www.apache.org/licenses/LICENSE-2.0> for details.
 """Compare warmed autodiff, parameter shift, and optional GF(2) kernels.
 
-Run ``python benchmarks/simulators.py`` from an editable ``mentpy[dev]`` install.
+Run ``python -m tests.benchmarks.simulators`` from an editable ``mentpy[dev]`` install.
 Compilation is timed separately; benchmark results depend on graph and hardware.
 """
 
@@ -31,6 +31,7 @@ def timed(function, repeat=5):
 
 def main():
     """Print timings and verify that both gradient methods agree."""
+    jax.config.update("jax_enable_x64", True)
     print(platform.platform(), "JAX", jax.__version__, "NumPy", np.__version__)
     pattern = mp.templates.linear_cluster(21)
     sim = mp.PatternSimulator(pattern, backend="jax-tn")

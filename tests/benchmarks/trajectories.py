@@ -4,7 +4,7 @@
 # See <http://www.apache.org/licenses/LICENSE-2.0> for details.
 """Compare complete sampled trajectory and finite-shot calls.
 
-Run ``python -m benchmarks.trajectories`` from a release build. Native and
+Run ``python -m tests.benchmarks.trajectories`` from a release build. Native and
 NumPy paths use the same random draws and are checked before reporting times.
 """
 

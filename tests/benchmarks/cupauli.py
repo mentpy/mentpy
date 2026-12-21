@@ -2,7 +2,7 @@
 # Licensed under the Apache License, Version 2.0.
 """Compare complete native CPU/GPU Pauli calls, including gradients.
 
-Run ``python -m benchmarks.cupauli --device cuda:0`` on an NVIDIA GPU.
+Run ``python -m tests.benchmarks.cupauli --device cuda:0`` on an NVIDIA GPU.
 First-call latency includes initialization. Repeated calls include Python/Rust
 marshalling, GPU allocations, propagation, and readout. This compares the same
 Pauli algorithm on two devices; tensor contraction can be better on some graphs.

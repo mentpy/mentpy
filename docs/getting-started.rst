@@ -74,33 +74,58 @@ Development checks
    python -m black --check .
    python -m pytest -q
    python -m sphinx -b html docs docs/_build/html
+   cd mentpy/_native
    cargo fmt --check
-   cargo clippy -- -D warnings
-   cargo test --lib
+   cargo clippy --locked -- -D warnings
+   cargo test --locked --lib
 
-Run ``python -m benchmarks.flow`` for complete flow-solving timings,
-``python -m benchmarks.native --jax`` to compare native and JAX gradients,
-and ``python -m benchmarks.trajectories`` for sampled execution and shot batches.
-The simulator benchmark reports setup, first-call, and warmed timings
-separately. Results depend on the graph, output size, and hardware.
+Group tests by the package they cover. For example, run
+``python -m pytest tests/simulators`` from the repository root to check the
+simulation backends.
 
-Run ``python -m benchmarks.pauli`` for sparse CPU propagation,
-``python -m benchmarks.cupauli`` on a compatible NVIDIA GPU, and
-``python -m benchmarks.algebra`` for Lie closure and local-Clifford equivalence.
+.. _benchmarks:
+
+Benchmarks
+----------
+
+The scripts in ``tests/benchmarks`` measure performance separately from the
+pytest suite. Run them from the repository root after an editable install.
+Compare results on the same machine with the same inputs.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Command
+     - What it measures
+   * - ``python -m tests.benchmarks.flow``
+     - Generalized and Pauli flow in Python and Rust
+   * - ``python -m tests.benchmarks.native --jax``
+     - Rust and JAX tensor gradients, including first and repeated calls
+   * - ``python -m tests.benchmarks.simulators``
+     - Autodiff and parameter shift, plus GF(2) right inverses
+   * - ``python -m tests.benchmarks.trajectories``
+     - One trajectory and a batch of 1,024 shots in NumPy and Rust
+   * - ``python -m tests.benchmarks.pauli``
+     - Pauli and tensor gradients, plus stabilizers on wide graphs
+   * - ``python -m tests.benchmarks.cupauli``
+     - Pauli expectations and gradients on CPU and NVIDIA GPU
+   * - ``python -m tests.benchmarks.algebra``
+     - Lie closure and local Clifford equivalence
 
 Native dependency notices
 -------------------------
 
 Wheels and source archives include ``THIRD_PARTY_NOTICES`` for locked Cargo
 dependencies, ``NOTICE`` for PPVM attribution, and ``LICENSE-RUST.html`` for
-Rust's standard library. Regenerate notices after changing Cargo dependencies:
+Rust's standard library. The files live in ``licenses/``. After changing Cargo
+dependencies, regenerate the notices from the repository root.
 
 .. code-block:: bash
 
    cargo install cargo-about --version 0.9.3 --locked --features cli
-   cargo about generate --locked --all-features --fail \
+   cargo about generate --manifest-path mentpy/_native/Cargo.toml --locked --all-features --fail \
        --config mentpy/_native/about.toml mentpy/_native/about.hbs \
-       -o THIRD_PARTY_NOTICES
+       -o licenses/THIRD_PARTY_NOTICES
 
 ``LICENSE-RUST.html`` contains Rust 1.99.1's distributed
 ``share/doc/rustc/COPYRIGHT-library.html``, with its MIT, compiler-builtins, and
